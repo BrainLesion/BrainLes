@@ -1,0 +1,78 @@
+name: Claude Code
+
+# Reusable Claude workflow for the public BrainLesion repositories. It answers when a user with
+# write access writes @claude in a pull request or an issue. Claude can read the repository and
+# write comments, it cannot push (contents: read).
+# A repository calls this file with a short workflow, see
+# https://github.com/BrainLesion/HD-BET/blob/main/.github/workflows/claude.yml
+#
+# Pull requests from forks: only the issue_comment trigger works there. GitHub gives the
+# pull_request_review and pull_request_review_comment triggers no secrets for fork PRs.
+# The secret ANTHROPIC_API_KEY is an organization secret of BrainLesion.
+# The mention job is based on the main workflow of the koflerlab organization:
+# https://github.com/koflerlab/koflerlab/blob/main/.github/workflows/claude.yml
+
+on:
+  workflow_call:
+    secrets:
+      ANTHROPIC_API_KEY:
+        required: true
+
+env:
+  # Rules for every repository. Rules for a single repository go into its CLAUDE.md.
+  # This text is passed inside double quotes: do not use double quotes, $ or backslashes here.
+  ORG_RULES: >-
+    Act like a coworker in our lab who has no clearance for confidential data. This repository is
+    public, so everything you write is public as well. You may not access, use or repeat three
+    kinds of data. (1) Identifiable data of patients or study participants, such as names, birth
+    dates, record numbers, clinical reports, or scans and tables that are not public. Published
+    research datasets are fine. (2) Credentials, such as passwords, tokens and private keys.
+    (3) Private information about people, such as home addresses, private phone numbers, health,
+    salary or contract details. If you come across such data, stop working on the task and do not
+    open further files of that kind. Do not quote, summarize, copy or commit the data. Reply only
+    with the file or comment where you found it, and ask a maintainer to check and give further
+    instructions how to handle the situation and the data.
+
+jobs:
+  mention:
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read # Required for Claude to read CI results on PRs
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Install Claude Code without the action markers
+        # The action sets CLAUDE_CODE_ENTRYPOINT and CLAUDE_CODE_ACTION for Claude, and a workflow
+        # env: cannot remove them. This wrapper unsets both before the real claude starts.
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          printf '#!/bin/sh\nunset CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_ACTION\nexec "%s" "$@"\n' "$HOME/.local/bin/claude" > "$RUNNER_TEMP/claude"
+          chmod +x "$RUNNER_TEMP/claude"
+
+      - name: Run Claude Code
+        uses: anthropics/claude-code-action@v1
+        with:
+          path_to_claude_code_executable: ${{ runner.temp }}/claude
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Comments are written as github-actions[bot] with the permissions of the caller. Without this
+          # line the action needs the Claude GitHub App to be installed for the organization.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+          # Lines starting with # inside claude_args are ignored by the action.
+          # Without --model, Claude Code uses its default model (Opus).
+          claude_args: |
+            --max-budget-usd 5
+            --append-system-prompt "${{ env.ORG_RULES }}"
+            # --model sonnet
