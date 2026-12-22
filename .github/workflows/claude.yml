@@ -66,6 +66,9 @@ jobs:
         with:
           path_to_claude_code_executable: ${{ runner.temp }}/claude
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Comments are written as github-actions[bot] with the permissions of the caller. Without this
+          # line the action needs the Claude GitHub App to be installed for the organization.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
 
           # Lines starting with # inside claude_args are ignored by the action.
           # Without --model, Claude Code uses its default model (Opus).

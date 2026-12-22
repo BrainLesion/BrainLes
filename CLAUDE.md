@@ -1,6 +1,6 @@
 # BrainLes
 
-This repository has no code. It holds the shared GitHub workflows of the BrainLesion organization in `.github/workflows/`: `autoformat.yml` (black formatting on a `/format` comment), `pr_lint.yml` (pull request lint) and `claude.yml` (the reusable Claude workflow). The other repositories of the organization call them, for example `uses: BrainLesion/BrainLes/.github/workflows/claude.yml@main`.
+This repository has no code. It holds the shared GitHub workflows of the BrainLesion organization in `.github/workflows/`: `autoformat.yml` (black formatting of a pull request, triggered by a comment), `pr_lint.yml` (pull request lint) and `claude.yml` (the reusable Claude workflow). The other repositories of the organization call them, for example `uses: BrainLesion/BrainLes/.github/workflows/claude.yml@main`.
 
 ## What to check in a review
 - **A change affects every repository that calls the workflow, directly after merging**, because they reference `@main`. Check inputs, secrets and outputs against the callers, and that nothing breaks for them.
