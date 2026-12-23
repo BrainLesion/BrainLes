@@ -10,8 +10,11 @@ name: Claude Code
 # Pull requests from forks: only the issue_comment trigger works there. GitHub gives the
 # pull_request_review and pull_request_review_comment triggers no secrets for fork PRs.
 # The action skips fork PRs unless allow_fork_prs is true, which the mention job sets.
-# For a fork PR the action pushes to a branch pr-N of this repository, not to the fork. GitHub does
-# not start workflows for pushes made with GITHUB_TOKEN, so no CI with secrets runs on that branch.
+# The action logs in with the Claude GitHub App (comments come from claude[bot]). The token has the
+# permissions of the app installation, so the permissions: block of a job does not limit it. The
+# review job is limited by its tool list (--allowedTools) instead.
+# For a fork PR the action pushes to a branch pr-N of this repository, not to the fork. Pushes of the
+# app start workflows, so keep pr-* branches out of CI that holds secrets (branches-ignore: ["pr-*"]).
 # The action checks that the commenter has write access to the repository before it runs Claude.
 # The review job checks out the base branch as the working directory and the pull request (also a
 # fork) into the subfolder pr-head. It only reads it and cannot run it.
@@ -75,10 +78,6 @@ jobs:
         with:
           path_to_claude_code_executable: ${{ runner.temp }}/claude
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Comments are written as github-actions[bot] with the permissions of the caller. Without this
-          # line the action needs the Claude GitHub App to be installed for the organization.
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-
           # Without this the action skips pull requests from forks. The commenter still needs write
           # access. For a fork PR, Claude pushes to a branch pr-N of this repository.
           allow_fork_prs: "true"
@@ -146,7 +145,6 @@ jobs:
         with:
           path_to_claude_code_executable: ${{ runner.temp }}/claude
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
           allow_fork_prs: "true"
 
           prompt: |
