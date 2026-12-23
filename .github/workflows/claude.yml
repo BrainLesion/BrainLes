@@ -102,12 +102,23 @@ jobs:
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # A second /review on the same pull request replaces a review that is still running.
+    concurrency:
+      group: claude-review-${{ github.repository }}-${{ github.event.issue.number }}
+      cancel-in-progress: true
     permissions:
       contents: read
       pull-requests: write
-      issues: read
+      issues: write # for the reaction on the comment
       id-token: write
     steps:
+      - name: Acknowledge the comment with a reaction
+        # Shows within seconds that the review has started. A failure here does not stop the review.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${{ github.repository }}/issues/comments/${{ github.event.comment.id }}/reactions" -f content=eyes
+
       - name: Checkout repository
         # No ref: the base branch is at the workspace root, so its CLAUDE.md is the one that applies.
         uses: actions/checkout@v6
