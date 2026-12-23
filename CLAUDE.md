@@ -5,9 +5,9 @@ This repository has no code. It holds the shared GitHub workflows of the BrainLe
 ## What to check in a review
 - **A change affects every repository that calls the workflow, directly after merging**, because they reference `@main`. Check inputs, secrets and outputs against the callers, and that nothing breaks for them.
 - **Secrets and permissions:** a secret is only ever passed as `${{ secrets.NAME }}`. Check the `permissions:` block (least privilege) and that no secret value can reach a log or a comment. The repositories are public, so all logs are public.
-- `claude.yml` keeps `contents: read`, so Claude cannot push, and its budget and timeout limits.
+- `claude.yml`: only the `@claude` job has `contents: write`, the `/review` job stays `contents: read`. Check that Claude cannot push to the default branch or force-push, that the pull request code is only read (never run) in the review job, and that the budget and timeout limits stay.
 - Pin or justify every new third-party action.
 
 ## Pull requests
-- Suggest changes as review comments. Do not push commits to the branch of a pull request.
+- Suggest changes as review comments. Push commits to the branch of a pull request only when a user with write access asks for it.
 - Never add passwords, tokens or private keys.
