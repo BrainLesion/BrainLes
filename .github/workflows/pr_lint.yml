@@ -29,5 +29,7 @@ jobs:
             Hello there! 👋 It looks like the code in this pull request might benefit from some formatting improvements.
             Fix the issues locally or use our auto format action by commenting `/format` on this PR!
 
+            Members with write access can also comment `/review` on this PR to get a review by Claude.
+
             [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
           GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
